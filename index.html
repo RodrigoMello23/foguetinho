@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Foguete - Régua Visível</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+        }
+
+        /* Container Principal */
+        #container {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+            /* Gradiente ajustado para garantir que fique bonito */
+            background: linear-gradient(to bottom, #020111 0%, #0d1e38 40%, #5dade2 100%);
+            background-size: 100% 1000vh;
+            background-position: bottom;
+            transition: background-position 0.1s linear;
+        }
+
+        /* Estrelas */
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* A Régua Vertical */
+        #ruler-container {
+            position: absolute;
+            right: 25%; /* Posição à direita */
+            bottom: 50%; /* Centralizado verticalmente com o foguete */
+            width: 120px;
+            transform-origin: bottom;
+            transition: opacity 0.5s, transform 0.1s linear;
+            z-index: 2; /* Garante que fique acima do fundo */
+            pointer-events: none;
+        }
+
+        .mark {
+            position: absolute;
+            width: 100%;
+            /* Linha mais visível com sombra */
+            border-top: 3px solid white;
+            box-shadow: 0px -2px 4px rgba(0,0,0,0.5); 
+            
+            /* Texto mais visível com sombra */
+            color: white;
+            font-weight: 800;
+            text-align: right;
+            padding-right: 10px;
+            box-sizing: border-box;
+            font-size: 16px;
+            text-shadow: 2px 2px 0px #000, -1px -1px 0 #000; /* Contorno preto para contraste */
+        }
+
+        .mark.highlight {
+            color: #FFD700; /* Dourado */
+            font-size: 30px;
+            border-top: 5px solid #FFD700;
+            text-shadow: 2px 2px 0px #000, 0 0 15px rgba(255, 215, 0, 1);
+            z-index: 10;
+            transition: font-size 0.2s;
+        }
+
+        /* O Foguete */
+        #rocket {
+            position: absolute;
+            left: 50%;
+            bottom: 20%;
+            transform: translateX(-50%) scale(0.6);
+            width: 60px;
+            height: 100px;
+            z-index: 10;
+            transition: transform 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+            filter: drop-shadow(0 10px 10px rgba(0,0,0,0.5));
+        }
+
+        /* SVG Styles */
+        .rocket-body { fill: #f0f0f0; stroke: #222; stroke-width: 2; }
+        .rocket-window { fill: #87CEEB; stroke: #222; stroke-width: 2; }
+        .rocket-fin { fill: #e74c3c; stroke: #222; stroke-width: 2; }
+        .rocket-fire {
+            fill: orange;
+            animation: burn 0.1s infinite alternate;
+            display: block;
+        }
+        @keyframes burn { from { transform: scale(1); opacity: 0.8; } to { transform: scale(1.1); opacity: 1; } }
+
+        /* Cenário Final */
+        #moon-scene {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1s ease;
+            z-index: 5;
+        }
+
+        .moon {
+            width: 200px;
+            height: 200px;
+            background: radial-gradient(circle at 30% 30%, #f6f6f6, #aaa);
+            border-radius: 50%;
+            box-shadow: 0 0 60px rgba(255, 255, 255, 0.8);
+            margin-bottom: 20px;
+        }
+
+        .message {
+            font-size: 3rem;
+            color: #fff;
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            font-weight: 800;
+            text-shadow: 0 5px 15px rgba(0,0,0,0.5);
+            transform: translateY(20px);
+            opacity: 0;
+            transition: all 1s ease;
+            text-align: center;
+        }
+
+        /* --- CONTROLES MANUAIS (Esquerda) --- */
+        #control-panel {
+            position: fixed;
+            left: 30px; 
+            top: 50%;
+            transform: translateY(-50%);
+            height: 60vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.3); /* Fundo um pouco mais escuro */
+            padding: 15px;
+            border-radius: 30px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        /* O Slider Vertical */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 50vh;
+            height: 15px;
+            background: rgba(255,255,255,0.2);
+            outline: none;
+            border-radius: 10px;
+            transform: rotate(-90deg);
+            margin-top: 25vh;
+            margin-bottom: 25vh;
+            cursor: grab;
+        }
+        
+        input[type=range]:active {
+            cursor: grabbing;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 40px; /* Botão maior */
+            height: 40px;
+            border-radius: 50%;
+            background: #e74c3c;
+            cursor: grab;
+            box-shadow: 0 0 15px rgba(231, 76, 60, 0.8);
+            border: 3px solid white;
+        }
+
+        #display-val {
+            position: absolute;
+            top: -50px;
+            color: white;
+            font-size: 28px;
+            font-weight: bold;
+            font-family: monospace;
+            background: rgba(0,0,0,0.7);
+            padding: 5px 15px;
+            border-radius: 8px;
+            min-width: 60px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+        
+        #label-control {
+            position: absolute;
+            bottom: -30px;
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            text-shadow: 0 2px 2px black;
+        }
+
+    </style>
+</head>
+<body>
+
+<div id="container">
+    
+    <div id="ruler-container"></div>
+
+    <div id="rocket">
+        <svg viewBox="0 0 100 200" width="100%" height="100%">
+            <path class="rocket-fire" d="M35 150 Q50 190 65 150 Z" />
+            <path class="rocket-fin" d="M20 130 L10 160 L35 150 Z" />
+            <path class="rocket-fin" d="M80 130 L90 160 L65 150 Z" />
+            <path class="rocket-body" d="M50 10 Q20 50 20 130 L80 130 Q80 50 50 10 Z" />
+            <circle class="rocket-window" cx="50" cy="60" r="15" />
+        </svg>
+    </div>
+
+    <div id="moon-scene">
+        <div class="moon"></div>
+        <div class="message">Congratulations!</div>
+    </div>
+
+    <div id="control-panel">
+        <div id="display-val">0</div>
+        <input type="range" id="altitude-slider" min="0" max="2000" value="0" step="1">
+        <div id="label-control">Altitude</div>
+    </div>
+</div>
+
+<script>
+    const container = document.getElementById('container');
+    const rulerContainer = document.getElementById('ruler-container');
+    const rocket = document.getElementById('rocket');
+    const moonScene = document.getElementById('moon-scene');
+    const message = document.querySelector('.message');
+    const slider = document.getElementById('altitude-slider');
+    const displayVal = document.getElementById('display-val');
+
+    const maxVal = 2000;
+    const pixelsPerUnit = 2; // Ajuste de escala da régua
+    
+    // 1. Gerar Estrelas
+    for(let i=0; i<100; i++) {
+        const star = document.createElement('div');
+        star.classList.add('star');
+        star.style.left = Math.random() * 100 + '%';
+        star.style.top = Math.random() * 60 + '%'; 
+        star.style.width = Math.random() * 3 + 'px';
+        star.style.height = star.style.width;
+        if(Math.random() > 0.5) star.style.opacity = 0.8;
+        container.appendChild(star);
+    }
+
+    // 2. Gerar a Régua (ESSENCIAL)
+    // Se certifica de limpar antes (caso de reloads estranhos), embora não necessário aqui
+    rulerContainer.innerHTML = ''; 
+    
+    const marks = [0, 50];
+    for (let i = 100; i <= maxVal; i += 100) {
+        marks.push(i);
+    }
+
+    marks.forEach(val => {
+        const div = document.createElement('div');
+        div.className = 'mark';
+        div.innerText = val;
+        div.id = 'mark-' + val;
+        // Posicionamento absoluto dentro do container da régua
+        div.style.bottom = (val * pixelsPerUnit) + 'px'; 
+        rulerContainer.appendChild(div);
+    });
+
+    // 3. Sistema de Salvamento (localStorage)
+    const savedPosition = localStorage.getItem('rocketPos');
+    const initialVal = savedPosition ? parseInt(savedPosition) : 0;
+    
+    // Inicializa
+    slider.value = initialVal;
+    updateScene(initialVal);
+
+    // 4. Evento de Controle
+    slider.addEventListener('input', (e) => {
+        const val = parseInt(e.target.value);
+        updateScene(val);
+        localStorage.setItem('rocketPos', val);
+    });
+
+    function updateScene(val) {
+        displayVal.innerText = val;
+
+        // Se chegou no topo (2000)
+        if (val >= 2000) {
+            triggerSuccessState();
+            return; 
+        }
+
+        resetToNormalState();
+        
+        // Mover Régua (Ação inversa ao valor para simular subida)
+        // Se val = 100, régua desce 200px
+        const translateY = val * pixelsPerUnit;
+        rulerContainer.style.transform = `translateY(${translateY}px)`;
+
+        // Mover Fundo (Parallax)
+        const progress = val / maxVal; 
+        const bgPos = 100 - (progress * 100); 
+        container.style.backgroundPosition = `center ${bgPos}%`;
+
+        // Highlight na Marca
+        marks.forEach(m => {
+            const el = document.getElementById('mark-' + m);
+            if (el) { // Segurança extra
+                // Se estiver próximo (+- 25 unidades)
+                if (Math.abs(val - m) < 25) {
+                    el.classList.add('highlight');
+                } else {
+                    el.classList.remove('highlight');
+                }
+            }
+        });
+
+        // Estrelas aparecem conforme sobe
+        const stars = document.querySelectorAll('.star');
+        if (progress > 0.3) {
+            stars.forEach(s => s.style.opacity = (progress - 0.3) * 1.5);
+        } else {
+             stars.forEach(s => s.style.opacity = 0);
+        }
+    }
+
+    function triggerSuccessState() {
+        // Esconde régua
+        rulerContainer.style.opacity = '0';
+        
+        // Fundo espacial
+        container.style.backgroundPosition = `center 0%`;
+
+        // Animação final foguete
+        rocket.style.bottom = '40%';
+        rocket.style.transform = 'translateX(-50%) scale(2.5) rotate(15deg)';
+        
+        // Lua
+        moonScene.style.opacity = '1';
+        message.style.opacity = '1';
+        message.style.transform = 'translateY(0)';
+    }
+
+    function resetToNormalState() {
+        // Mostra régua
+        rulerContainer.style.opacity = '1';
+        
+        // Reseta foguete
+        rocket.style.bottom = '20%';
+        rocket.style.transform = 'translateX(-50%) scale(0.6) rotate(0deg)';
+
+        // Esconde Lua
+        moonScene.style.opacity = '0';
+        message.style.opacity = '0';
+        message.style.transform = 'translateY(20px)';
+    }
+
+</script>
+
+</body>
+</html>
